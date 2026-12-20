@@ -121,18 +121,6 @@ st.markdown("""
         border: none;
         margin: 1.25rem 0;
     }
-
-    /* Tab Custom Styling */
-    button[data-baseweb="tab"] {
-        font-size: 0.875rem !important;
-        font-weight: 500 !important;
-        color: #94a3b8 !important;
-        padding: 0.5rem 1rem !important;
-    }
-    button[aria-selected="true"] {
-        color: #38bdf8 !important;
-        border-bottom-color: #38bdf8 !important;
-    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -176,7 +164,7 @@ if full_df is None or full_df.empty:
     st.stop()
 
 # ==========================================
-# 4. SIDEBAR CONTROLS (NO UPLOADER)
+# 4. SIDEBAR CONTROLS (MINIMAL)
 # ==========================================
 with st.sidebar:
     st.markdown('<div class="sidebar-label">System State</div>', unsafe_allow_html=True)
@@ -194,18 +182,13 @@ with st.sidebar:
     app_sessions = sorted(full_df[full_df["app"] == selected_app]["session"].unique())
     selected_session = st.selectbox("Session", app_sessions)
 
-    st.markdown('<div class="sidebar-hr"></div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="sidebar-label">Threat Sensitivity</div>', unsafe_allow_html=True)
-    alert_threshold = st.slider("Anomaly Magnitude Cutoff (uT)", 20.0, 120.0, 55.0, step=1.0)
-
 # ==========================================
 # 5. DATA PROCESSING
 # ==========================================
 df = full_df[full_df["session"] == selected_session].copy().reset_index(drop=True)
 df["magnitude"] = np.sqrt(df["x"] ** 2 + df["y"] ** 2 + df["z"] ** 2)
 active_label_col = "label_off" if defense_mode == "Defense OFF" else "label_on"
-df["alert_flag"] = ((df["magnitude"] > alert_threshold) | (df[active_label_col] == 1)).astype(int)
+df["alert_flag"] = df[active_label_col].astype(int)
 
 # ==========================================
 # 6. DASHBOARD HEADER & KPI METRICS
@@ -243,7 +226,7 @@ if not monitoring_status:
     )
 elif latest_sample["alert_flag"] == 1:
     st.markdown(
-        f'<div class="status-banner banner-critical">CRITICAL THREAT ALERT — {selected_session} ({defense_mode}) flagged at {latest_sample["magnitude"]:.2f} uT (cutoff: {alert_threshold:.1f} uT).</div>',
+        f'<div class="status-banner banner-critical">CRITICAL THREAT ALERT — {selected_session} ({defense_mode}) flagged at {latest_sample["magnitude"]:.2f} uT.</div>',
         unsafe_allow_html=True
     )
 else:
@@ -314,10 +297,6 @@ with col_panel:
             "bgcolor": "#0b0e14",
             "borderwidth": 1,
             "bordercolor": "#1e293b",
-            "steps": [
-                {"range": [0, alert_threshold], "color": "rgba(16, 185, 129, 0.1)"},
-                {"range": [alert_threshold, max(100.0, max_mag)], "color": "rgba(225, 29, 72, 0.1)"}
-            ]
         }
     ))
     gauge_fig.update_layout(height=240, paper_bgcolor="#121721", margin=dict(l=15, r=15, t=15, b=15))
@@ -349,4 +328,3 @@ if not alert_table.empty:
     )
 else:
     st.info("No anomaly events registered under active parameters.")
-# sync
