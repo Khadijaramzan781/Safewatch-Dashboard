@@ -349,3 +349,4 @@ if not alert_table.empty:
     )
 else:
     st.info("No anomaly events registered under active parameters.")
+# sync
